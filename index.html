@@ -3,9 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ยืมอุปกรณ์ชมรม</title>
+<title>ยืมอุปกรณ์กีฬา</title>
 <style>
   :root { --ink:#12263A; --teal:#0B7A80; --paper:#F4F7F6; --mint:#E3EEEC; --orange:#F29A2E; }
+  :root[data-theme="orange"] { --ink:#5A2A0B; --teal:#C2570C; --paper:#FFF6EC; --mint:#FDE3C8; --orange:#1F7A5A; }
+  :root[data-theme="blue"]   { --ink:#0B2A5B; --teal:#1456B8; --paper:#EFF5FD; --mint:#D8E7FA; --orange:#F2B02E; }
+  :root[data-theme="pink"]   { --ink:#5B1F3E; --teal:#B8326F; --paper:#FDF1F6; --mint:#F8D9E6; --orange:#2E9C7A; }
+  .themes { display:flex; gap:10px; align-items:center; margin:0 0 12px; }
+  .themes span { color:#B9CCD3; font-size:15px; }
+  .themes button { min-height:44px; width:44px; padding:0; border-radius:50%; border:3px solid #fff; }
+  .themes button[aria-pressed="true"] { outline:3px solid #fff; outline-offset:2px; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin:0; font-family: system-ui, -apple-system, "Sarabun", sans-serif; background:var(--paper); color:var(--ink); overflow-x:hidden; }
@@ -59,8 +66,14 @@
 </head>
 <body>
 <header>
-  <h1>ยืมอุปกรณ์ชมรม</h1>
+  <h1>ยืมอุปกรณ์กีฬา</h1>
   <p>สร้างด้วย Generative AI · ข้อมูลเก็บในฐานข้อมูลจริง</p>
+  <div class="themes" id="themes"><span>ธีมสี</span>
+    <button type="button" data-t="green" style="background:#0B7A80" aria-label="ธีมเขียว" aria-pressed="true"></button>
+    <button type="button" data-t="orange" style="background:#C2570C" aria-label="ธีมส้ม" aria-pressed="false"></button>
+    <button type="button" data-t="blue" style="background:#1456B8" aria-label="ธีมน้ำเงิน" aria-pressed="false"></button>
+    <button type="button" data-t="pink" style="background:#B8326F" aria-label="ธีมชมพู" aria-pressed="false"></button>
+  </div>
   <nav>
     <button type="button" id="tabList" class="on">รายการยืม</button>
     <button type="button" id="tabSearch">ค้นหา</button>
@@ -74,7 +87,7 @@
     <div class="card">
       <h2 id="formTitle">เพิ่มรายการยืม</h2>
       <form id="form">
-        <label>อุปกรณ์ <input id="item" maxlength="60" placeholder="เช่น ลำโพงบลูทูธ"></label>
+        <label>อุปกรณ์ <input id="item" maxlength="60" placeholder="เช่น ลูกฟุตบอล"></label>
         <label>ผู้ยืม (ชื่อสมมติ) <input id="borrower" maxlength="40" placeholder="เช่น นักเรียน D"></label>
         <label class="full">สถานะ
           <select id="status"><option>ยืมอยู่</option><option>คืนแล้ว</option></select>
@@ -98,10 +111,19 @@
   <!-- เมนู 2: ค้นหา -->
   <section id="viewSearch" class="hidden">
     <div class="card">
-      <h2>ค้นหารายการยืม</h2>
+      <h2>ค้นหารายการยืม <small style="font-weight:400;font-size:.6em;color:#41566B">ช่องไหนเว้นว่าง = ไม่กรองเรื่องนั้น</small></h2>
       <form id="sform" onsubmit="return false">
-        <label class="full">คำค้น (ชื่ออุปกรณ์หรือผู้ยืม)
-          <input id="kw" type="search" placeholder="เช่น กล้อง หรือ นักเรียน A" autocomplete="off">
+        <label>ของที่ยืม
+          <input id="sItem" type="search" placeholder="เช่น ฟุตบอล (เว้นว่าง = ไม่กรอง)" autocomplete="off">
+        </label>
+        <label>ผู้ยืม
+          <input id="sBorrower" type="search" placeholder="เช่น นักเรียน A (เว้นว่าง = ไม่กรอง)" autocomplete="off">
+        </label>
+        <label>ยืมตั้งแต่วันที่
+          <input id="sFrom" type="date">
+        </label>
+        <label>ถึงวันที่
+          <input id="sTo" type="date">
         </label>
         <label>สถานะ
           <select id="sStatus"><option value="">ทั้งหมด</option><option>ยืมอยู่</option><option>คืนแล้ว</option></select>
@@ -158,6 +180,16 @@ async function api(path, options = {}) {
   return res.status === 204 ? null : res.text().then(t => (t ? JSON.parse(t) : null));
 }
 
+// ---------- ธีมสี (จำไว้ในเครื่อง) ----------
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  document.querySelectorAll("#themes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+  try { localStorage.setItem("theme", t); } catch (e) {}
+}
+document.querySelectorAll("#themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
+let savedTheme = "green"; try { savedTheme = localStorage.getItem("theme") || "green"; } catch (e) {}
+setTheme(savedTheme);
+
 // ---------- เมนู ----------
 function showTab(name) {
   const isSearch = name === "search";
@@ -167,7 +199,7 @@ function showTab(name) {
   $("tabSearch").classList.toggle("on", isSearch);
   history.replaceState(null, "", isSearch ? "#search" : "#list");
   clearError();
-  if (isSearch) { doSearch(); $("kw").focus(); } else { load().catch(err => showError(err.message)); }
+  if (isSearch) { doSearch(); $("sItem").focus(); } else { load().catch(err => showError(err.message)); }
 }
 $("tabList").onclick = () => showTab("list");
 $("tabSearch").onclick = () => showTab("search");
@@ -188,14 +220,15 @@ function highlight(el, text, kw) {
   el.append(document.createTextNode(text.slice(i)));
 }
 
-function fillRows(body, data, kw) {
+function fillRows(body, data, kw, kw2) {
+  if (kw2 === undefined) kw2 = kw;
   body.innerHTML = "";
   data.forEach(r => {
     const tr = document.createElement("tr");
     const cls = r.status === "คืนแล้ว" ? "badge ok" : "badge";
     tr.innerHTML = "<td></td><td></td><td><span class='" + cls + "'></span></td><td><div class='actions'></div></td>";
     highlight(tr.children[0], r.item, kw);
-    highlight(tr.children[1], r.borrower, kw);
+    highlight(tr.children[1], r.borrower, kw2);
     tr.querySelector("span").textContent = r.status;
     const edit = document.createElement("button");
     edit.className = "small alt"; edit.textContent = "แก้ไข";
@@ -203,6 +236,12 @@ function fillRows(body, data, kw) {
     const del = document.createElement("button");
     del.className = "small del"; del.textContent = "ลบ";
     del.onclick = () => remove(r);
+    if (r.status !== "คืนแล้ว") {
+      const ret = document.createElement("button");
+      ret.className = "small"; ret.textContent = "คืนแล้ว";
+      ret.onclick = () => markReturned(r);
+      tr.querySelector(".actions").append(ret);
+    }
     tr.querySelector(".actions").append(edit, del);
     body.appendChild(tr);
   });
@@ -250,6 +289,12 @@ $("form").onsubmit = async e => {
   await load();
 };
 
+async function markReturned(r) {
+  try {
+    await api("borrow?id=eq." + r.id, { method: "PATCH", body: JSON.stringify({ status: "คืนแล้ว" }) });
+    if (!$("viewSearch").classList.contains("hidden")) await doSearch(); else await load();
+  } catch (err) { showError(err.message); }
+}
 async function remove(r) {
   if (!confirm("ลบ \"" + r.item + "\" ใช่ไหม")) return;
   await api("borrow?id=eq." + r.id, { method: "DELETE" });
@@ -258,28 +303,35 @@ async function remove(r) {
 
 // ---------- เมนูค้นหา: ให้ฐานข้อมูลกรองให้ (ไม่ได้กรองในหน้าเว็บ) ----------
 let timer = null, seq = 0;
+const clean = v => v.trim().replace(/[,()*%\\]/g, " ").trim();
 async function doSearch() {
-  const kw = $("kw").value.trim().replace(/[,()*%\\]/g, " ").trim();
+  const item = clean($("sItem").value), borrower = clean($("sBorrower").value);
+  const from = $("sFrom").value, to = $("sTo").value;
   const status = $("sStatus").value;
   const sort = $("sSort").value;
   let path = "borrow?select=*&order=" + sort;
-  if (kw) path += "&or=(item.ilike.*" + encodeURIComponent(kw) + "*,borrower.ilike.*" + encodeURIComponent(kw) + "*)";
+  if (item) path += "&item=ilike.*" + encodeURIComponent(item) + "*";
+  if (borrower) path += "&borrower=ilike.*" + encodeURIComponent(borrower) + "*";
+  if (from) path += "&created_at=gte." + from;
+  if (to) { const d = new Date(to + "T00:00:00"); d.setDate(d.getDate() + 1);
+    path += "&created_at=lt." + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   if (status) path += "&status=eq." + encodeURIComponent(status);
   $("sqlbox").textContent = "GET /rest/v1/" + decodeURIComponent(path);
   const mine = ++seq;
   const data = await api(path);
   if (mine !== seq) return; // มีคำค้นใหม่กว่าแล้ว ทิ้งผลเก่า
-  fillRows($("results"), data, kw);
+  fillRows($("results"), data, item, borrower);
   $("count").textContent = "พบ " + data.length + " รายการ";
 }
 function scheduleSearch() {
   clearTimeout(timer);
   timer = setTimeout(() => doSearch().catch(err => showError(err.message)), 300);
 }
-$("kw").oninput = scheduleSearch;
+["sItem","sBorrower"].forEach(i => $(i).oninput = scheduleSearch);
+["sFrom","sTo"].forEach(i => $(i).onchange = scheduleSearch);
 $("sStatus").onchange = scheduleSearch;
 $("sSort").onchange = scheduleSearch;
-$("clearBtn").onclick = () => { $("kw").value = ""; $("sStatus").value = ""; $("sSort").value = "id.desc"; scheduleSearch(); };
+$("clearBtn").onclick = () => { ["sItem","sBorrower","sFrom","sTo"].forEach(i => $(i).value = ""); $("sStatus").value = ""; $("sSort").value = "id.desc"; scheduleSearch(); };
 
 showTab(location.hash === "#search" ? "search" : "list");
 </script>
