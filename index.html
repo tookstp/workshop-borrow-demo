@@ -6,13 +6,6 @@
 <title>ยืมอุปกรณ์กีฬา</title>
 <style>
   :root { --ink:#12263A; --teal:#0B7A80; --paper:#F4F7F6; --mint:#E3EEEC; --orange:#F29A2E; }
-  :root[data-theme="orange"] { --ink:#5A2A0B; --teal:#C2570C; --paper:#FFF6EC; --mint:#FDE3C8; --orange:#1F7A5A; }
-  :root[data-theme="blue"]   { --ink:#0B2A5B; --teal:#1456B8; --paper:#EFF5FD; --mint:#D8E7FA; --orange:#F2B02E; }
-  :root[data-theme="pink"]   { --ink:#5B1F3E; --teal:#B8326F; --paper:#FDF1F6; --mint:#F8D9E6; --orange:#2E9C7A; }
-  .themes { display:flex; gap:10px; align-items:center; margin:0 0 12px; }
-  .themes span { color:#B9CCD3; font-size:15px; }
-  .themes button { min-height:44px; width:44px; padding:0; border-radius:50%; border:3px solid #fff; }
-  .themes button[aria-pressed="true"] { outline:3px solid #fff; outline-offset:2px; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin:0; font-family: system-ui, -apple-system, "Sarabun", sans-serif; background:var(--paper); color:var(--ink); overflow-x:hidden; }
@@ -68,12 +61,6 @@
 <header>
   <h1>ยืมอุปกรณ์กีฬา</h1>
   <p>สร้างด้วย Generative AI · ข้อมูลเก็บในฐานข้อมูลจริง</p>
-  <div class="themes" id="themes"><span>ธีมสี</span>
-    <button type="button" data-t="green" style="background:#0B7A80" aria-label="ธีมเขียว" aria-pressed="true"></button>
-    <button type="button" data-t="orange" style="background:#C2570C" aria-label="ธีมส้ม" aria-pressed="false"></button>
-    <button type="button" data-t="blue" style="background:#1456B8" aria-label="ธีมน้ำเงิน" aria-pressed="false"></button>
-    <button type="button" data-t="pink" style="background:#B8326F" aria-label="ธีมชมพู" aria-pressed="false"></button>
-  </div>
   <nav>
     <button type="button" id="tabList" class="on">รายการยืม</button>
     <button type="button" id="tabSearch">ค้นหา</button>
@@ -179,16 +166,6 @@ async function api(path, options = {}) {
   if (!res.ok) throw new Error(res.status + " " + (await res.text()));
   return res.status === 204 ? null : res.text().then(t => (t ? JSON.parse(t) : null));
 }
-
-// ---------- ธีมสี (จำไว้ในเครื่อง) ----------
-function setTheme(t) {
-  document.documentElement.setAttribute("data-theme", t);
-  document.querySelectorAll("#themes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
-  try { localStorage.setItem("theme", t); } catch (e) {}
-}
-document.querySelectorAll("#themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
-let savedTheme = "green"; try { savedTheme = localStorage.getItem("theme") || "green"; } catch (e) {}
-setTheme(savedTheme);
 
 // ---------- เมนู ----------
 function showTab(name) {
